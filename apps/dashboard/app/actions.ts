@@ -90,6 +90,37 @@ export async function signUp(_prev: FormState, form: FormData): Promise<FormStat
   redirect(role === "senior" ? "/aria" : "/setup");
 }
 
+// ---- Forgotten passwords ------------------------------------------------------
+
+export interface ResetState extends FormState {
+  email?: string;
+  delivery?: "email" | "server-log";
+}
+
+export async function startReset(_prev: ResetState, form: FormData): Promise<ResetState> {
+  const email = field(form, "email");
+  try {
+    const r = await api<{ delivery: "email" | "server-log" }>("/api/auth/forgot", { method: "POST", body: { email } });
+    return { email, delivery: r.delivery };
+  } catch (err) {
+    return { error: message(err) };
+  }
+}
+
+export async function finishReset(prev: ResetState, form: FormData): Promise<ResetState> {
+  try {
+    await startSession(
+      await api<AuthResult>("/api/auth/reset", {
+        method: "POST",
+        body: { email: field(form, "email"), code: field(form, "code"), password: String(form.get("password") ?? "") },
+      }),
+    );
+  } catch (err) {
+    return { ...prev, error: message(err) };
+  }
+  redirect("/");
+}
+
 export async function signOut() {
   const t = await sessionToken();
   if (t) await api("/api/auth/logout", { method: "POST", token: t }).catch(() => undefined);

@@ -108,6 +108,13 @@ export class Notifier {
     return [...this.pushes.values()].some((p) => p.userId === userId);
   }
 
+  /** Sends a plain email when email is set up. Returns false when it isn't. */
+  async sendEmail(to: string, subject: string, text: string): Promise<boolean> {
+    if (!this.config.resendApiKey) return false;
+    await this.email(to, subject, text);
+    return true;
+  }
+
   /** Sends one alert on every channel that is set up. Returns who it reached. */
   async send(senior: Senior, alert: FamilyAlert): Promise<string[]> {
     const name = senior.preferredName;

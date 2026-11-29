@@ -180,6 +180,41 @@ export function createApp({ store, aria, accounts, notifier, apiKey, demo = fals
     res.json(await accounts.signIn(String(b.email ?? ""), String(b.password ?? "")));
   });
 
+  /**
+   * Forgot password: emails a 6-digit code. Always answers the same way, so it
+   * doesn't reveal which emails have accounts. Without email set up (testing),
+   * the code is written to the server log instead.
+   */
+  app.post("/api/auth/forgot", authLimit, async (req, res) => {
+    const email = String(req.body?.email ?? "");
+    const reset = accounts.startReset(email);
+    let delivery: "email" | "server-log" = notifier.channels.email ? "email" : "server-log";
+    if (reset) {
+      const text = [
+        `Hello ${reset.user.name},`,
+        "",
+        `Your SilverCare code to reset your password is: ${reset.code}`,
+        "",
+        "It works for 30 minutes. If you didn't ask for this, you can ignore this email.",
+      ].join("\n");
+      try {
+        const sent = await notifier.sendEmail(reset.user.email, "Your SilverCare password reset code", text);
+        if (!sent) {
+          delivery = "server-log";
+          console.log(`[reset] Email isn't set up (RESEND_API_KEY), so here is the reset code for ${reset.user.email}: ${reset.code}`);
+        }
+      } catch (err) {
+        console.error(`[reset] email to ${reset.user.email} failed: ${(err as Error).message}`);
+      }
+    }
+    res.json({ ok: true, delivery });
+  });
+
+  app.post("/api/auth/reset", authLimit, async (req, res) => {
+    const b = req.body ?? {};
+    res.json(await accounts.finishReset(String(b.email ?? ""), String(b.code ?? ""), String(b.password ?? "")));
+  });
+
   app.post("/api/auth/logout", (req, res) => {
     const bearer = req.get("authorization")?.match(/^Bearer\s+(\S+)$/i)?.[1];
     if (bearer) accounts.signOut(bearer);
