@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomInt, randomUUID, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
-import type { Device, ShareCode, User } from "@silvercare/shared";
+import type { Device, Role, ShareCode, User } from "@silvercare/shared";
 import type { DocKind } from "./db.js";
 
 const scryptAsync = promisify(scrypt) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;
@@ -82,7 +82,7 @@ export function normalizeEmail(email: string): string {
 }
 
 export function publicUser(u: UserRecord): User {
-  return { id: u.id, email: u.email, name: u.name };
+  return { id: u.id, email: u.email, name: u.name, role: u.role ?? "caregiver" };
 }
 
 /** Hook the database layer uses to save changes. `read` returns undefined when deleted. */
@@ -114,7 +114,7 @@ export class Accounts {
     return undefined;
   }
 
-  async signUp(name: string, email: string, password: string): Promise<{ token: string; user: User }> {
+  async signUp(name: string, email: string, password: string, role: Role = "caregiver"): Promise<{ token: string; user: User }> {
     const e = normalizeEmail(email);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) throw new AuthError("Please enter a valid email address.", 400);
     if (password.length < MIN_PASSWORD) throw new AuthError(`Passwords need at least ${MIN_PASSWORD} characters.`, 400);
@@ -124,6 +124,7 @@ export class Accounts {
       id: randomUUID(),
       email: e,
       name: name.trim().slice(0, 80),
+      role,
       passwordHash: await hashPassword(password),
       seniorIds: [],
       createdAt: this.clock().toISOString(),

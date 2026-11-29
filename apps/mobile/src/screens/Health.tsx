@@ -23,6 +23,7 @@ export function Health({
   onSync,
   onDisconnectPhone,
   demo,
+  account,
 }: {
   today: TodaySnapshot;
   back: () => void;
@@ -31,6 +32,8 @@ export function Health({
   onSync: () => Promise<void>;
   onDisconnectPhone: () => void;
   demo: boolean;
+  /** Signed in with email and password, rather than connected with a code. */
+  account?: boolean;
 }) {
   const [available, setAvailable] = useState<boolean>();
   const [busy, setBusy] = useState(false);
@@ -73,9 +76,12 @@ export function Health({
   };
 
   const confirmDisconnect = () =>
-    Alert.alert("Disconnect this phone?", "Your family will need to give you a new code to connect again.", [
+    Alert.alert(
+      account ? "Sign out?" : "Disconnect this phone?",
+      account ? "You can sign in again with your email and password." : "Your family will need to give you a new code to connect again.",
+      [
       { text: "Cancel", style: "cancel" },
-      { text: "Disconnect", style: "destructive", onPress: onDisconnectPhone },
+      { text: account ? "Sign out" : "Disconnect", style: "destructive", onPress: onDisconnectPhone },
     ]);
 
   const h = today.health;
@@ -125,7 +131,7 @@ export function Health({
       )}
 
       <Pressable accessibilityRole="button" onPress={confirmDisconnect} style={[styles.link, { marginTop: 24 }]}>
-        <Text style={[styles.linkText, { color: colors.muted }]}>{demo ? "Leave the demo" : "Disconnect this phone from SilverCare"}</Text>
+        <Text style={[styles.linkText, { color: colors.muted }]}>{demo ? "Leave the demo" : account ? "Sign out" : "Disconnect this phone from SilverCare"}</Text>
       </Pressable>
     </ScrollView>
   );

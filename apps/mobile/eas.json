@@ -1,4 +1,4 @@
-{
+﻿{
   "cli": { "version": ">= 16.0.0", "appVersionSource": "local" },
   "build": {
     "development": {
@@ -9,7 +9,7 @@
     "preview": {
       "distribution": "internal",
       "android": { "buildType": "apk" },
-      "env": { "EXPO_PUBLIC_API_URL": "https://REPLACE-WITH-YOUR-API.onrender.com" }
+      "env": { "EXPO_PUBLIC_API_URL": "https://silvercare-api-14qe.onrender.com" }
     }
   }
 }
