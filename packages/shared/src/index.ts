@@ -107,10 +107,20 @@ export const MOOD_EMOJI: Record<Mood, string> = {
   worried: "😟",
 };
 
+/**
+ * Who an account is for (shown as two choices at sign-up):
+ * - "caregiver" is shown as **Family**: follows and manages one or more loved
+ *   ones from the dashboard. Accounts made before roles existed are this.
+ * - "senior" is shown as **Loved one or caregiver**: the loved one's own account,
+ *   used by them and by the caregiver who is with them day to day.
+ */
+export type Role = "caregiver" | "senior";
+
 export interface User {
   id: string;
   email: string;
   name: string;
+  role?: Role;
 }
 
 /** What a signed-in family member can see. */
@@ -165,6 +175,17 @@ export interface SeniorInput {
   timeZone?: string;
   familyContacts?: FamilyContact[];
 }
+
+/** A check-in: how the senior is feeling, logged by them or by a caregiver after talking with them. */
+export interface CheckInInput {
+  mood: Mood;
+  /** How they feel, in a sentence or two. */
+  note?: string;
+  /** Name of the caregiver filling it in on the loved one's account or phone. */
+  by?: string;
+}
+
+export const MOODS: Mood[] = ["cheerful", "calm", "tired", "low", "worried"];
 
 export interface ServerInfo {
   ok: boolean;

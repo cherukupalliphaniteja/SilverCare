@@ -2,10 +2,21 @@ import { Alert, Linking, ScrollView, StyleSheet, Text, View } from "react-native
 import { Aria } from "../components/Aria";
 import { BigButton, Tile, text } from "../components/Ui";
 import { colors } from "../theme";
-import type { TodaySnapshot } from "../types";
+import { moodEmoji, type TodaySnapshot } from "../types";
 import type { Screen } from "./types";
 
-export function Home({ today, go, onHelp }: { today: TodaySnapshot; go: (s: Screen) => void; onHelp: () => void }) {
+export function Home({
+  today,
+  go,
+  onHelp,
+  onInvite,
+}: {
+  today: TodaySnapshot;
+  go: (s: Screen) => void;
+  onHelp: () => void;
+  /** Seniors with their own account can invite a caregiver. */
+  onInvite?: () => void;
+}) {
   const name = today.senior.preferredName;
   const due = today.medications.find((m) => m.status === "due" || m.status === "missed");
   const left = today.medications.filter((m) => m.status !== "taken").length;
@@ -69,6 +80,17 @@ export function Home({ today, go, onHelp }: { today: TodaySnapshot; go: (s: Scre
           color={colors.sky}
           onPress={() => go("chat")}
         />
+      </View>
+
+      <View style={styles.row}>
+        <Tile
+          emoji={moodEmoji(today.mood.mood)}
+          title="How I feel"
+          note="Tell SilverCare"
+          color={colors.sun}
+          onPress={() => go("checkin")}
+        />
+        {onInvite ? <Tile emoji="🤝" title="Add family" note="Invite a caregiver" color={colors.lavender} onPress={onInvite} /> : null}
       </View>
 
       <BigButton emoji="🆘" label="I need help" onPress={confirmHelp} color={colors.danger} shadow="#912018" />

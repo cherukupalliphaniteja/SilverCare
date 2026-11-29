@@ -15,7 +15,20 @@ function clock(iso: string) {
   return new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 }
 
-export function Medicines({ today, back, onTaken, busy }: { today: TodaySnapshot; back: () => void; onTaken: (d: MedicationDose) => void; busy: boolean }) {
+export function Medicines({
+  today,
+  back,
+  onTaken,
+  busy,
+  onAdd,
+}: {
+  today: TodaySnapshot;
+  back: () => void;
+  onTaken: (d: MedicationDose) => void;
+  busy: boolean;
+  /** Seniors with their own account can add medicines themselves. */
+  onAdd?: () => void;
+}) {
   const meds = today.medications;
   const now = meds.find((m) => m.status === "due" || m.status === "missed");
   const left = meds.filter((m) => m.status !== "taken").length;
@@ -56,6 +69,8 @@ export function Medicines({ today, back, onTaken, busy }: { today: TodaySnapshot
             </View>
           </Card>
         ))}
+
+      {onAdd ? <BigButton emoji="➕" label="Add a medicine" onPress={onAdd} color={colors.good} shadow="#123D2C" /> : null}
 
       <Text style={[text.muted, { textAlign: "center", marginTop: 8 }]}>You can also just tell Aria, "I took my pill."</Text>
     </ScrollView>

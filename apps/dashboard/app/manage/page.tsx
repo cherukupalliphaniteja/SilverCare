@@ -25,9 +25,9 @@ export default async function Manage({ searchParams }: { searchParams: Promise<{
 
   return (
     <>
-      <TopBar seniors={me.seniors} current={senior} active="manage" userName={me.user.name} />
+      <TopBar seniors={me.seniors} current={senior} active="manage" userName={me.user.name} lovedOne={me.user.role === "senior"} />
       <main className="wrap stack">
-        <h1 className="title">{name}'s care plan ⚙️</h1>
+        <h1 className="title">{me.user.role === "senior" ? "My care plan" : `${name}'s care plan`} ⚙️</h1>
         {welcome && (
           <p className="banner banner-info">
             🎉 {name} is set up. Now add their medicines, then connect their phone with a pairing code below.
