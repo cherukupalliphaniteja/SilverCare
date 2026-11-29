@@ -6,6 +6,7 @@ services:
     name: silvercare-api
     runtime: node
     plan: free
+    autoDeploy: true
     rootDir: .
     buildCommand: npm ci --include=dev && npm run build -w @silvercare/shared && npm run build -w @silvercare/api
     startCommand: npm start -w @silvercare/api
