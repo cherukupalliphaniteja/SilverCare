@@ -1,0 +1,15 @@
+{
+  "name": "silvercare",
+  "version": "0.1.0",
+  "private": true,
+  "description": "SilverCare: a friendly AI companion for seniors, and a dashboard for their family.",
+  "workspaces": ["packages/*", "apps/api", "apps/dashboard"],
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "dev:api": "npm run dev -w @silvercare/api",
+    "dev:dashboard": "npm run dev -w @silvercare/dashboard",
+    "build": "npm run build -w @silvercare/shared && npm run build -w @silvercare/api && npm run build -w @silvercare/dashboard",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test -w @silvercare/api"
+  }
+}
