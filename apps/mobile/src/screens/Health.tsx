@@ -1,6 +1,7 @@
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { useEffect, useState } from "react";
+import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { BackLink, BigButton, Card, text } from "../components/Ui";
-import { connectHealthSource, healthSourceName } from "../health";
+import { connectHealth, healthAvailable, healthSourceName, openHealthSettings } from "../health";
 import { colors } from "../theme";
 import type { TodaySnapshot } from "../types";
 
@@ -14,7 +15,69 @@ function Stat({ emoji, label, value, color }: { emoji: string; label: string; va
   );
 }
 
-export function Health({ today, back, onConnected }: { today: TodaySnapshot; back: () => void; onConnected: () => void }) {
+export function Health({
+  today,
+  back,
+  connected,
+  onConnected,
+  onSync,
+  onDisconnectPhone,
+  demo,
+}: {
+  today: TodaySnapshot;
+  back: () => void;
+  connected: boolean;
+  onConnected: () => void;
+  onSync: () => Promise<void>;
+  onDisconnectPhone: () => void;
+  demo: boolean;
+}) {
+  const [available, setAvailable] = useState<boolean>();
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    healthAvailable().then(setAvailable, () => setAvailable(false));
+  }, []);
+
+  const connect = async () => {
+    if (!available) {
+      Alert.alert(
+        `${healthSourceName()} isn't available`,
+        Platform.OS === "android"
+          ? "Please install or update the Health Connect app from the Play Store, then try again."
+          : "Connecting a watch needs the full SilverCare app (not Expo Go).",
+      );
+      return;
+    }
+    setBusy(true);
+    try {
+      if (await connectHealth()) {
+        onConnected();
+        await onSync();
+      } else {
+        Alert.alert("Not connected", `SilverCare wasn't allowed to read ${healthSourceName()}. You can change this in your phone's settings.`);
+      }
+    } catch {
+      Alert.alert("Sorry", "That didn't work. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const sync = async () => {
+    setBusy(true);
+    try {
+      await onSync();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const confirmDisconnect = () =>
+    Alert.alert("Disconnect this phone?", "Your family will need to give you a new code to connect again.", [
+      { text: "Cancel", style: "cancel" },
+      { text: "Disconnect", style: "destructive", onPress: onDisconnectPhone },
+    ]);
+
   const h = today.health;
   const sleep = h.sleepMinutes !== undefined ? `${Math.floor(h.sleepMinutes / 60)} h ${h.sleepMinutes % 60} m` : "–";
   const bp = h.bloodPressure ? `${h.bloodPressure.systolic}/${h.bloodPressure.diastolic}` : "–";
@@ -45,14 +108,25 @@ export function Health({ today, back, onConnected }: { today: TodaySnapshot; bac
         </View>
       </Card>
 
-      <BigButton
-        emoji="➕"
-        label="Connect a device"
-        onPress={async () => {
-          if (await connectHealthSource()) onConnected();
-        }}
-      />
-      <Text style={[text.muted, { textAlign: "center" }]}>Works with {healthSourceName()}</Text>
+      {connected ? (
+        <BigButton emoji="🔄" label={busy ? "Syncing…" : "Sync now"} onPress={sync} disabled={busy} />
+      ) : (
+        <BigButton emoji="⌚" label={busy ? "Connecting…" : `Connect ${healthSourceName()}`} sublabel="Steps, heart, sleep" onPress={connect} disabled={busy || available === undefined} />
+      )}
+      <Text style={[text.muted, { textAlign: "center" }]}>
+        {connected
+          ? `Reading from ${healthSourceName()} when SilverCare is open.`
+          : `Works with Apple Watch, Fitbit, Samsung, Garmin and others that save to ${healthSourceName()}.`}
+      </Text>
+      {connected && Platform.OS === "android" && (
+        <Pressable accessibilityRole="button" onPress={openHealthSettings} style={styles.link}>
+          <Text style={styles.linkText}>Health Connect settings</Text>
+        </Pressable>
+      )}
+
+      <Pressable accessibilityRole="button" onPress={confirmDisconnect} style={[styles.link, { marginTop: 24 }]}>
+        <Text style={[styles.linkText, { color: colors.muted }]}>{demo ? "Leave the demo" : "Disconnect this phone from SilverCare"}</Text>
+      </Pressable>
     </ScrollView>
   );
 }
@@ -62,4 +136,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", gap: 12 },
   value: { fontSize: 28, fontWeight: "900", color: colors.ink },
   device: { flexDirection: "row", alignItems: "center", gap: 14 },
+  link: { alignSelf: "center", padding: 12, minHeight: 48 },
+  linkText: { color: colors.primary, fontSize: 18, textDecorationLine: "underline" },
 });
