@@ -12,34 +12,34 @@ export function SignupFields() {
       <fieldset className="roles">
         <legend>Who are you?</legend>
         <label className="role">
-          <input type="radio" name="role" value="caregiver" checked={!lovedOne} onChange={() => setRole("caregiver")} />
-          <span className="role-emoji" aria-hidden="true">🤝</span>
-          <span>
-            <strong>Family or caregiver</strong>
-            <span className="muted">I look after someone</span>
-          </span>
-        </label>
-        <label className="role">
           <input type="radio" name="role" value="senior" checked={lovedOne} onChange={() => setRole("senior")} />
           <span className="role-emoji" aria-hidden="true">👵</span>
           <span>
-            <strong>Loved one</strong>
-            <span className="muted">I'll talk with Aria myself</span>
+            <strong>Loved one or caregiver</strong>
+            <span className="muted">Their own account, kept updated by them or whoever cares for them day to day</span>
+          </span>
+        </label>
+        <label className="role">
+          <input type="radio" name="role" value="caregiver" checked={!lovedOne} onChange={() => setRole("caregiver")} />
+          <span className="role-emoji" aria-hidden="true">👨‍👩‍👧</span>
+          <span>
+            <strong>Family</strong>
+            <span className="muted">I follow how they're doing and get alerts, from anywhere</span>
           </span>
         </label>
       </fieldset>
       <label>
-        Your name
-        <input name="name" autoComplete="name" required />
+        {lovedOne ? "Loved one's full name" : "Your name"}
+        <input name="name" autoComplete={lovedOne ? "off" : "name"} required />
       </label>
       {lovedOne && (
         <>
           <label>
-            What should Aria call you? <span className="muted">(optional)</span>
+            What should Aria call them? <span className="muted">(optional)</span>
             <input name="preferredName" placeholder="e.g. Rosie" />
           </label>
           <label>
-            Your time zone <span className="muted">(medicine reminders use it)</span>
+            Their time zone <span className="muted">(medicine reminders use it)</span>
             <TimeZoneSelect />
           </label>
         </>

@@ -131,7 +131,7 @@ export function SeniorApp({
       const until = new Date(c.expiresAt).toLocaleDateString("en-US", { weekday: "long", day: "numeric", month: "long" });
       Alert.alert(
         "Invite a caregiver",
-        `Your code is\n\n${c.code}\n\nAsk them to open SilverCare, choose "Family or caregiver", sign up, then tap "I have an invite code". It works until ${until}.`,
+        `Your code is\n\n${c.code}\n\nAsk them to open SilverCare, choose "Family", sign up, then tap "I have an invite code". It works until ${until}.`,
       );
     } catch (e) {
       Alert.alert("Sorry", e instanceof ApiError ? e.message : "Couldn't make a code. Please try again.");
@@ -187,8 +187,8 @@ export function SeniorApp({
           name={today.senior.preferredName}
           self
           back={home}
-          onSave={async (mood, note) => {
-            await api.checkIn(mood, note);
+          onSave={async (mood, note, by) => {
+            await api.checkIn(mood, note, by);
             await refresh();
             setScreen("home");
             Alert.alert("Thank you 💜", "I've saved how you're feeling.");

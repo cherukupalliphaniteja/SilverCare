@@ -48,17 +48,17 @@ export function AccountForm({ role, onDone, onBack }: { role: Role; onDone: (s: 
         <Text style={text.body}>
           {mode === "signup"
             ? senior
-              ? "Make your own account. You'll be able to add your medicines and tell SilverCare how you feel."
-              : "Make an account to look after someone: their medicines, how they feel, and alerts."
+              ? "Make the loved one's account. They, or their caregiver, can add medicines and tell SilverCare how they feel. Family sees every update."
+              : "Make an account to follow someone you love: their medicines, how they feel, and alerts."
             : "Sign in with your email and password."}
         </Text>
 
         {mode === "signup" && (
-          <Field label="Your full name" value={name} onChangeText={setName} autoComplete="name" textContentType="name" placeholder="e.g. Rose Patel" />
+          <Field label={senior ? "Loved one's full name" : "Your full name"} value={name} onChangeText={setName} autoComplete="name" textContentType="name" placeholder="e.g. Rose Patel" />
         )}
         {mode === "signup" && senior && (
           <Field
-            label="What should Aria call you?"
+            label="What should Aria call them?"
             hint="Optional. We'll use your first name if you leave it empty."
             value={preferredName}
             onChangeText={setPreferredName}

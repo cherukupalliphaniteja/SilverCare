@@ -285,7 +285,11 @@ export function createApp({ store, aria, accounts, notifier, apiKey, demo = fals
     res.json(store.updateHealth(id, metrics));
   });
 
-  /** How the senior is feeling: logged by the senior, or by a caregiver after talking with them. */
+  /**
+   * How the loved one is feeling. Logged by the loved one, by the caregiver who is
+   * with them (on the loved one's account or phone, with "by" set to their name),
+   * or by family after a call.
+   */
   app.post("/api/seniors/:seniorId/checkins", (req, res) => {
     const id = seniorFor(req, res);
     const b = req.body ?? {};
@@ -295,13 +299,18 @@ export function createApp({ store, aria, accounts, notifier, apiKey, demo = fals
     const c = caller(res);
     const senior = store.senior(id);
     const self = c.kind === "phone" || (c.kind === "family" && c.user.role === "senior");
+    const by = self ? str(b.by, 60) : undefined;
     const who = self ? senior.preferredName : c.kind === "family" ? c.user.name : "Someone";
     store.setMood(id, mood, note || `Feeling ${mood}`);
     const said = note ? `: "${note}"` : ".";
     const entry = store.addTimeline(
       id,
       MOOD_EMOJI[mood],
-      self ? `Checked in, feeling ${mood}${said}` : `${who} checked in with ${senior.preferredName}, feeling ${mood}${said}`,
+      by
+        ? `${by} (caregiver) checked in for ${senior.preferredName}, feeling ${mood}${said}`
+        : self
+          ? `Checked in, feeling ${mood}${said}`
+          : `${who} checked in with ${senior.preferredName}, feeling ${mood}${said}`,
     );
     res.status(201).json(entry);
   });

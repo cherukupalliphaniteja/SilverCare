@@ -22,10 +22,12 @@ export function CheckIn({
   self: boolean;
   back: () => void;
   backLabel?: string;
-  onSave: (mood: Mood, note: string) => Promise<void>;
+  /** On the loved one's phone, "by" is the caregiver's name if they filled it in. */
+  onSave: (mood: Mood, note: string, by?: string) => Promise<void>;
 }) {
   const [mood, setMood] = useState<Mood>();
   const [note, setNote] = useState("");
+  const [by, setBy] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
 
@@ -34,7 +36,7 @@ export function CheckIn({
     setBusy(true);
     setError(undefined);
     try {
-      await onSave(mood, note.trim());
+      await onSave(mood, note.trim(), self ? by.trim() || undefined : undefined);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "That didn't save. Please try again.");
       setBusy(false);
@@ -78,6 +80,17 @@ export function CheckIn({
           maxLength={500}
           style={[styles.note]}
         />
+
+        {self && (
+          <Field
+            label={`Caregiver filling this in for ${name}?`}
+            hint={`Type your name. Leave it empty if it's ${name}.`}
+            value={by}
+            onChangeText={setBy}
+            placeholder="e.g. Maria"
+            maxLength={60}
+          />
+        )}
 
         <ErrorText>{error}</ErrorText>
         {busy ? (

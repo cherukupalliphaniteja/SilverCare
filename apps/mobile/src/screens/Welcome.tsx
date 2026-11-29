@@ -11,9 +11,9 @@ type Step = "start" | "caregiver" | "senior" | "senior-account" | "senior-code";
 
 /**
  * The first screen on a new phone. Everyone uses the same app:
- * - caregivers (family members, carers) sign in to look after someone;
- * - seniors either sign in to manage their own care, or connect with a code
- *   from their caregiver (no password to remember).
+ * - "Loved one or caregiver": the loved one's own phone, used by them and by
+ *   the caregiver who is with them. Sign in, or connect with a code from family.
+ * - "Family": sign in to follow and manage one or more loved ones.
  */
 export function Welcome({ onSession }: { onSession: (s: Session) => void }) {
   const [step, setStep] = useState<Step>("start");
@@ -30,7 +30,7 @@ export function Welcome({ onSession }: { onSession: (s: Session) => void }) {
           Welcome! 💜
         </Text>
         <Text style={[text.body, { textAlign: "center" }]}>How would you like to start?</Text>
-        <BigButton emoji="🔢" label="I have a code" sublabel="From my family or caregiver" onPress={() => setStep("senior-code")} />
+        <BigButton emoji="🔢" label="I have a code" sublabel="From family, to connect this phone" onPress={() => setStep("senior-code")} />
         <BigButton
           emoji="✍️"
           label="Set it up myself"
@@ -52,11 +52,11 @@ export function Welcome({ onSession }: { onSession: (s: Session) => void }) {
         Welcome to SilverCare
       </Text>
       <Text style={[text.body, { textAlign: "center" }]}>Who is using this phone?</Text>
-      <BigButton emoji="👵" label="Loved one" sublabel="I'll talk with Aria myself" onPress={() => setStep("senior")} />
+      <BigButton emoji="👵" label="Loved one or caregiver" sublabel="Their phone, updated by them or their carer" onPress={() => setStep("senior")} />
       <BigButton
-        emoji="🤝"
-        label="Family or caregiver"
-        sublabel="I look after someone"
+        emoji="👨‍👩‍👧"
+        label="Family"
+        sublabel="Follow how they're doing, get alerts"
         onPress={() => setStep("caregiver")}
         color={colors.good}
         shadow="#123D2C"

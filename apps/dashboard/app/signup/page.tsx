@@ -11,7 +11,7 @@ export default function Signup() {
           <AriaFace size={64} />
           <div>
             <h1 className="title small">Join SilverCare 🌷</h1>
-            <p className="muted">One account for family, caregivers and loved ones.</p>
+            <p className="muted">Pick who you are. Everything the loved one or caregiver updates shows up for family.</p>
           </div>
         </div>
         <AuthForm action={signUp} submit="Create account">
