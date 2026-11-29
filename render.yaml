@@ -1,0 +1,25 @@
+# Render Blueprint for the SilverCare API (free plan).
+# Render dashboard → New → Blueprint → pick this repo. Then fill in the
+# environment values marked sync: false (see docs/FREE-SETUP.md).
+services:
+  - type: web
+    name: silvercare-api
+    runtime: node
+    plan: free
+    rootDir: .
+    buildCommand: npm ci --include=dev && npm run build -w @silvercare/shared && npm run build -w @silvercare/api
+    startCommand: npm start -w @silvercare/api
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL
+        sync: false
+      - key: DASHBOARD_URL
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
