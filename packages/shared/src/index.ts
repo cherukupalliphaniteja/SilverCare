@@ -6,6 +6,8 @@ export interface Senior {
   preferredName: string;
   /** The senior's own phone, so family can call them from the dashboard. */
   phone?: string;
+  /** IANA time zone, e.g. "America/Chicago". Medicine times are in this zone. */
+  timeZone?: string;
   familyContacts: FamilyContact[];
 }
 
@@ -13,6 +15,8 @@ export interface FamilyContact {
   name: string;
   relation: string;
   phone: string;
+  /** Text this person when something needs the family (needs Twilio). Default true. */
+  textAlerts?: boolean;
 }
 
 export type DoseStatus = "taken" | "due" | "upcoming" | "missed";
@@ -61,6 +65,11 @@ export interface FamilyAlert {
   emoji: string;
   title: string;
   detail: string;
+  /** Who was told, e.g. "Sarah (text)", "Phani (notification)". */
+  sentTo?: string[];
+  /** Set when someone in the family marked it as handled. */
+  resolvedAt?: string;
+  resolvedBy?: string;
 }
 
 export type Mood = "cheerful" | "calm" | "tired" | "low" | "worried";
@@ -97,3 +106,73 @@ export const MOOD_EMOJI: Record<Mood, string> = {
   low: "😔",
   worried: "😟",
 };
+
+export interface User {
+  id: string;
+  email: string;
+  name: string;
+}
+
+/** What a signed-in family member can see. */
+export interface Me {
+  user: User;
+  seniors: Senior[];
+}
+
+export interface AuthResult {
+  token: string;
+  user: User;
+}
+
+/** A short-lived code: a phone pairing code (6 digits) or a family invite. */
+export interface ShareCode {
+  code: string;
+  expiresAt: string;
+}
+
+export interface PairResult {
+  token: string;
+  seniorId: string;
+  preferredName: string;
+}
+
+export interface Device {
+  id: string;
+  name: string;
+  pairedAt: string;
+  lastSeenAt?: string;
+}
+
+export interface MedicineInput {
+  name: string;
+  dose: string;
+  instructions: string;
+  /** "HH:MM", 24-hour. */
+  time: string;
+}
+
+export interface AppointmentInput {
+  title: string;
+  emoji?: string;
+  /** ISO date-time. */
+  when: string;
+}
+
+export interface SeniorInput {
+  name: string;
+  preferredName?: string;
+  phone?: string;
+  timeZone?: string;
+  familyContacts?: FamilyContact[];
+}
+
+export interface ServerInfo {
+  ok: boolean;
+  aria: "claude" | "scripted";
+  /** True when the API runs on demo data with no database. */
+  demo: boolean;
+  /** Which alert channels are switched on. */
+  channels: { push: boolean; email: boolean; text: boolean };
+  /** Public key the dashboard needs to turn on browser notifications. */
+  vapidPublicKey?: string;
+}

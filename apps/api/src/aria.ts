@@ -37,8 +37,10 @@ ${context}`;
 function contextFor(store: Store, seniorId: string): string {
   const t = store.today(seniorId);
   const meds = t.medications.map((m) => `- ${m.name} ${m.dose} at ${m.time}: ${m.status}`).join("\n");
-  const visits = t.appointments.map((a) => `- ${a.title} on ${new Date(a.when).toDateString()}`).join("\n");
-  return `It is ${store.now().toLocaleString("en-US", { weekday: "long", hour: "numeric", minute: "2-digit" })}.
+  const visits = t.appointments
+    .map((a) => `- ${a.title} on ${new Date(a.when).toLocaleString("en-US", { weekday: "long", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: t.senior.timeZone })}`)
+    .join("\n");
+  return `It is ${store.now().toLocaleString("en-US", { weekday: "long", hour: "numeric", minute: "2-digit", timeZone: t.senior.timeZone })}.
 Medicines today:
 ${meds || "- none"}
 Coming up:
@@ -238,7 +240,7 @@ export function scriptedReply(store: Store, seniorId: string, text: string): str
   }
   if (/\b(lonely|sad|miss|alone|down)\b/.test(t)) {
     runTool(store, seniorId, "record_mood", { mood: "low", note: "Feeling a bit lonely" });
-    return `I'm right here, ${name}, and I'm glad you told me. Would you like to call Sarah, or shall we chat for a while? 💜`;
+    return `I'm right here, ${name}, and I'm glad you told me. Would you like to call ${store.senior(seniorId).familyContacts[0]?.name ?? "your family"}, or shall we chat for a while? 💜`;
   }
   if (/\b(good|great|lovely|wonderful|happy|nice)\b/.test(t)) {
     runTool(store, seniorId, "record_mood", { mood: "cheerful", note: "In good spirits" });
