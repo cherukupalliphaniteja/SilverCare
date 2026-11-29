@@ -1,6 +1,6 @@
 import { Alert, Linking, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Aria } from "../components/Aria";
-import { BigButton, Tile, text } from "../components/Ui";
+import { BigButton, LinkButton, Tile, text } from "../components/Ui";
 import { colors } from "../theme";
 import { moodEmoji, type TodaySnapshot } from "../types";
 import type { Screen } from "./types";
@@ -10,12 +10,17 @@ export function Home({
   go,
   onHelp,
   onInvite,
+  onSignOut,
+  signOutLabel = "Sign out",
 }: {
   today: TodaySnapshot;
   go: (s: Screen) => void;
   onHelp: () => void;
   /** Seniors with their own account can invite a caregiver. */
   onInvite?: () => void;
+  onSignOut: () => void;
+  /** "Sign out" for an account, "Disconnect this phone" for a phone connected with a code. */
+  signOutLabel?: string;
 }) {
   const name = today.senior.preferredName;
   const due = today.medications.find((m) => m.status === "due" || m.status === "missed");
@@ -90,10 +95,21 @@ export function Home({
           color={colors.sun}
           onPress={() => go("checkin")}
         />
-        {onInvite ? <Tile emoji="🤝" title="Add family" note="Invite a caregiver" color={colors.lavender} onPress={onInvite} /> : null}
+        {onInvite ? <Tile emoji="🤝" title="Add family" note="Share a code with family" color={colors.lavender} onPress={onInvite} /> : null}
       </View>
 
       <BigButton emoji="🆘" label="I need help" onPress={confirmHelp} color={colors.danger} shadow="#912018" />
+
+      <LinkButton
+        label={signOutLabel}
+        color={colors.muted}
+        onPress={() =>
+          Alert.alert(`${signOutLabel}?`, signOutLabel === "Sign out" ? "You can sign in again with your email and password." : "Family will need to give you a new code to connect again.", [
+            { text: "Cancel", style: "cancel" },
+            { text: signOutLabel, style: "destructive", onPress: onSignOut },
+          ])
+        }
+      />
     </ScrollView>
   );
 }

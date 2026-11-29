@@ -212,7 +212,16 @@ export function SeniorApp({
         />
       );
     default:
-      return <Home today={today} go={setScreen} onHelp={help} onInvite={account ? invite : undefined} />;
+      return (
+        <Home
+          today={today}
+          go={setScreen}
+          onHelp={help}
+          onInvite={account ? invite : undefined}
+          onSignOut={signOut}
+          signOutLabel={account ? "Sign out" : demo ? "Leave the demo" : "Disconnect this phone"}
+        />
+      );
   }
 }
 
