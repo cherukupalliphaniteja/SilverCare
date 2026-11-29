@@ -17,7 +17,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
           <AriaFace size={64} />
           <div>
             <h1 className="title small">Welcome back 💜</h1>
-            <p className="muted">Family, caregivers and loved ones all sign in here.</p>
+            <p className="muted">Loved ones, caregivers and family all sign in here.</p>
           </div>
         </div>
         {expired && <p className="banner banner-info">Please sign in again.</p>}

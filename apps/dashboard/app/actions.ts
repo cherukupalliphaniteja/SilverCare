@@ -207,7 +207,7 @@ function backTo(form: FormData, fallback: string): string {
 export async function checkIn(form: FormData) {
   const id = field(form, "seniorId");
   await change(backTo(form, `/?s=${id}`), (t) =>
-    api(`/api/seniors/${id}/checkins`, { method: "POST", token: t, body: { mood: field(form, "mood"), note: field(form, "note") } }),
+    api(`/api/seniors/${id}/checkins`, { method: "POST", token: t, body: { mood: field(form, "mood"), note: field(form, "note"), by: field(form, "by") || undefined } }),
   );
 }
 

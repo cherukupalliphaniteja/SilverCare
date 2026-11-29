@@ -94,7 +94,9 @@ export function apiFor(session: { seniorId: string; token?: string }) {
     taken: (doseId: string) => call<MedicationDose>(`/medications/${encodeURIComponent(doseId)}/taken`, { method: "POST" }),
     help: () => call<unknown>("/help", { method: "POST" }),
     sendHealth: (metrics: HealthMetrics) => call<HealthMetrics>("/health", { method: "POST", body: JSON.stringify(metrics) }),
-    checkIn: (mood: Mood, note: string) => call<TimelineEntry>("/checkins", { method: "POST", body: JSON.stringify({ mood, note }) }),
+    /** "by" is the caregiver's name when they fill it in on the loved one's phone. */
+    checkIn: (mood: Mood, note: string, by?: string) =>
+      call<TimelineEntry>("/checkins", { method: "POST", body: JSON.stringify({ mood, note, by: by || undefined }) }),
     // The rest need an account (a paired phone can't do them):
     addMedicine: (m: MedicineInput) => call<MedicationDose>("/medicines", { method: "POST", body: JSON.stringify(m) }),
     removeMedicine: (doseId: string) => call<void>(`/medicines/${encodeURIComponent(doseId)}`, { method: "DELETE" }),

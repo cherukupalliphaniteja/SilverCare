@@ -153,7 +153,7 @@ export function Caregiver({ session, onSignOut }: { session: AccountSession; onS
 
   return (
     <ScrollView contentContainerStyle={styles.page} refreshControl={<RefreshControl refreshing={false} onRefresh={() => void loadMe()} />}>
-      <Text style={text.muted}>Family & caregivers</Text>
+      <Text style={text.muted}>Family</Text>
       <Text style={text.title} accessibilityRole="header">
         Hello, {me.user.name.split(" ")[0]} 👋
       </Text>
@@ -241,8 +241,8 @@ function SeniorCare({
       Alert.alert(
         kind === "pair" ? `Code for ${today?.senior.preferredName ?? "their"} phone` : "Invite code for family",
         kind === "pair"
-          ? `${code}\n\nOn their phone: open SilverCare → Loved one → I have a code, and type these numbers. Works until ${until}.`
-          : `${code}\n\nAnother family member opens SilverCare → Family or caregiver, signs up, then taps "I have an invite code". Works until ${until}.`,
+          ? `${code}\n\nOn their phone: open SilverCare → Loved one or caregiver → I have a code, and type these numbers. Works until ${until}.`
+          : `${code}\n\nAnother family member opens SilverCare → Family, signs up, then taps "I have an invite code". Works until ${until}.`,
       );
     } catch (e) {
       Alert.alert("Sorry", e instanceof ApiError ? e.message : "Couldn't make a code. Please try again.");

@@ -108,9 +108,11 @@ export const MOOD_EMOJI: Record<Mood, string> = {
 };
 
 /**
- * Who an account is for. A caregiver (family member, carer) looks after one or
- * more seniors. A senior who signs up themselves manages their own care.
- * Accounts made before roles existed are caregivers.
+ * Who an account is for (shown as two choices at sign-up):
+ * - "caregiver" is shown as **Family**: follows and manages one or more loved
+ *   ones from the dashboard. Accounts made before roles existed are this.
+ * - "senior" is shown as **Loved one or caregiver**: the loved one's own account,
+ *   used by them and by the caregiver who is with them day to day.
  */
 export type Role = "caregiver" | "senior";
 
@@ -179,6 +181,8 @@ export interface CheckInInput {
   mood: Mood;
   /** How they feel, in a sentence or two. */
   note?: string;
+  /** Name of the caregiver filling it in on the loved one's account or phone. */
+  by?: string;
 }
 
 export const MOODS: Mood[] = ["cheerful", "calm", "tired", "low", "worried"];

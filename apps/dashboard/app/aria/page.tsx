@@ -98,6 +98,10 @@ export default async function LovedOne({ searchParams }: { searchParams: Promise
               Anything you'd like to say? <span className="muted">(optional)</span>
               <textarea name="note" rows={3} maxLength={500} placeholder="e.g. Slept well, my knee is a bit sore" />
             </label>
+            <label>
+              Caregiver filling this in for {name}? <span className="muted">Type your name (leave empty if it's {name})</span>
+              <input name="by" maxLength={60} autoComplete="name" placeholder="e.g. Maria" />
+            </label>
             <button className="btn btn-primary" type="submit">
               Save
             </button>
@@ -106,7 +110,7 @@ export default async function LovedOne({ searchParams }: { searchParams: Promise
 
         <section className="panel">
           <h2 className="panel-title">🤝 Add family</h2>
-          <p className="muted">Give this code to a family member or caregiver. They sign up as "Family or caregiver" and type it under "Joining your family?".</p>
+          <p className="muted">Give this code to a family member or caregiver. They sign up as "Family" and type it under "Joining your family?".</p>
           <CodeButton action={makeInvite} seniorId={senior.id} label="Make an invite code" hint="Share it with family." />
         </section>
       </main>

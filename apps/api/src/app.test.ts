@@ -165,6 +165,8 @@ describe("roles and check-ins", () => {
     const checkin = await call("POST", `/api/seniors/${rose.seniorId}/checkins`, { mood: "cheerful", note: "Slept well" }, rose.token);
     expect(checkin.status).toBe(201);
     expect(checkin.body.text).toBe('Checked in, feeling cheerful: "Slept well"');
+    const byCarer = await call("POST", `/api/seniors/${rose.seniorId}/checkins`, { mood: "tired", note: "Short walk only", by: "Maria" }, rose.token);
+    expect(byCarer.body.text).toBe('Maria (caregiver) checked in for Rosie, feeling tired: "Short walk only"');
   });
 
   it("a caregiver logs how the senior feels, and the mood shows on today", async () => {

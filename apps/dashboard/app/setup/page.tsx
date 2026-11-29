@@ -54,7 +54,7 @@ export default async function Setup() {
           </section>
           <section className="panel mint side">
             <h2 className="panel-title">👋 Joining your family?</h2>
-            <p>If someone in your family already set up SilverCare, ask them for an invite code (Care plan & settings → Family). A loved one can make one too, on their Aria page.</p>
+            <p>If someone in your family already set up SilverCare, ask them for an invite code (Care plan & settings → Family). A loved one or their caregiver can make one too, on the Aria page.</p>
             <AuthForm action={joinFamily} submit="Join">
               <label>
                 Invite code
