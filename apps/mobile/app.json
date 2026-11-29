@@ -29,7 +29,10 @@
         "android.permission.health.READ_HEART_RATE",
         "android.permission.health.READ_SLEEP",
         "android.permission.health.READ_BLOOD_PRESSURE"
-      ]
+      ],
+      "runtimeVersion": {
+        "policy": "appVersion"
+      }
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -71,6 +74,9 @@
         "projectId": "72f83fe0-a429-4349-82b8-44edd44d79a3"
       }
     },
-    "owner": "phani_teja_cherukupalli"
+    "owner": "phani_teja_cherukupalli",
+    "updates": {
+      "url": "https://u.expo.dev/72f83fe0-a429-4349-82b8-44edd44d79a3"
+    }
   }
 }
