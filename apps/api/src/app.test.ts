@@ -151,3 +151,34 @@ describe("care plan", () => {
     expect(resolved.resolvedBy).toBe("Sarah");
   });
 });
+
+describe("roles and check-ins", () => {
+  it("a senior can sign up and manage their own care", async () => {
+    const { call } = await start();
+    const rose = (await call("POST", "/api/auth/signup", { name: "Rose Patel", email: "rose@example.com", password: "correct horse", role: "senior", preferredName: "Rosie" })).body;
+    expect(rose.user.role).toBe("senior");
+    expect(rose.seniorId).toBeTruthy();
+    const me = (await call("GET", "/api/me", undefined, rose.token)).body;
+    expect(me.seniors.map((s: { id: string }) => s.id)).toEqual([rose.seniorId]);
+    expect(me.seniors[0].preferredName).toBe("Rosie");
+    expect((await call("POST", `/api/seniors/${rose.seniorId}/medicines`, { name: "Aspirin", dose: "75mg", instructions: "With food", time: "08:00" }, rose.token)).status).toBe(201);
+    const checkin = await call("POST", `/api/seniors/${rose.seniorId}/checkins`, { mood: "cheerful", note: "Slept well" }, rose.token);
+    expect(checkin.status).toBe(201);
+    expect(checkin.body.text).toBe('Checked in, feeling cheerful: "Slept well"');
+  });
+
+  it("a caregiver logs how the senior feels, and the mood shows on today", async () => {
+    const { call } = await start();
+    const sarah = (await call("POST", "/api/auth/signup", { name: "Sarah", email: "sarah@example.com", password: "correct horse" })).body;
+    expect(sarah.user.role).toBe("caregiver");
+    expect(sarah.seniorId).toBeUndefined();
+    const mum = (await call("POST", "/api/seniors", { name: "Rose Patel" }, sarah.token)).body;
+    expect((await call("POST", `/api/seniors/${mum.id}/checkins`, { mood: "grumpy" }, sarah.token)).status).toBe(400);
+    const c = await call("POST", `/api/seniors/${mum.id}/checkins`, { mood: "tired", note: "Knee is sore today" }, sarah.token);
+    expect(c.body.text).toBe('Sarah checked in with Rose, feeling tired: "Knee is sore today"');
+    const today = (await call("GET", `/api/seniors/${mum.id}/today`, undefined, sarah.token)).body;
+    expect(today.mood).toEqual({ mood: "tired", note: "Knee is sore today" });
+    const stranger = (await call("POST", "/api/auth/signup", { name: "Eve", email: "eve@example.com", password: "correct horse" })).body;
+    expect((await call("POST", `/api/seniors/${mum.id}/checkins`, { mood: "calm" }, stranger.token)).status).toBe(403);
+  });
+});

@@ -1,9 +1,11 @@
 import { MOOD_EMOJI, type TodaySnapshot } from "@silvercare/shared";
-import { resolveAlert } from "./actions";
+import { redirect } from "next/navigation";
+import { checkIn, resolveAlert } from "./actions";
 import { AriaFace } from "./AriaFace";
 import { api, pickSenior, requireMe, serverInfo } from "./lib/api";
 import { ago, day, time, todayLine } from "./lib/format";
 import { AutoRefresh } from "./ui/AutoRefresh";
+import { MoodPicker } from "./ui/MoodPicker";
 import { PushToggle } from "./ui/PushToggle";
 import { TopBar } from "./ui/TopBar";
 
@@ -21,6 +23,8 @@ function headline(t: TodaySnapshot) {
 export default async function Dashboard({ searchParams }: { searchParams: Promise<{ s?: string; error?: string }> }) {
   const { s: wanted, error } = await searchParams;
   const { me, token } = await requireMe();
+  // A loved one who signed up themselves gets Aria, not the family dashboard.
+  if (me.user.role === "senior") redirect("/aria");
   const senior = pickSenior(me, wanted);
   const tz = senior.timeZone;
   const [t, info] = await Promise.all([api<TodaySnapshot>(`/api/seniors/${senior.id}/today`, { token }), serverInfo()]);
@@ -113,6 +117,21 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             <p className="card-note">{h.source ? `From ${h.source}` : "No device connected"}</p>
           </section>
         </div>
+
+        <section className="panel lavender" id="checkin">
+          <h2 className="panel-title">📝 Log a check-in</h2>
+          <p className="muted">Talked with {t.senior.preferredName}? Note how they're feeling and what they told you. It shows on the timeline.</p>
+          <form action={checkIn} className="form">
+            <input type="hidden" name="seniorId" value={senior.id} />
+            <input type="hidden" name="back" value={`/?s=${senior.id}#checkin`} />
+            <MoodPicker />
+            <label>
+              How do they feel? What did they say? <span className="muted">(optional)</span>
+              <textarea name="note" rows={3} maxLength={500} placeholder="e.g. Knee is sore today, but enjoyed the walk" />
+            </label>
+            <button className="btn btn-primary" type="submit">Save check-in</button>
+          </form>
+        </section>
 
         <div className="split">
           <section className="panel grow" id="aria">

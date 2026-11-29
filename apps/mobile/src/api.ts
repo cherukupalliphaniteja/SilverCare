@@ -1,5 +1,19 @@
-import type { ChatReply, HealthMetrics, MedicationDose, PairResult, TodaySnapshot } from "./types";
-import type { Session } from "./session";
+import type {
+  AuthResult,
+  ChatReply,
+  FamilyAlert,
+  HealthMetrics,
+  Me,
+  MedicationDose,
+  MedicineInput,
+  Mood,
+  PairResult,
+  Role,
+  SeniorSummary,
+  ShareCode,
+  TimelineEntry,
+  TodaySnapshot,
+} from "./types";
 
 /**
  * Where the SilverCare API lives. On a real phone, "localhost" is the phone itself,
@@ -35,13 +49,43 @@ async function request<T>(path: string, init: RequestInit & { token?: string } =
   return data as T;
 }
 
-/** Trades the 6-digit code from the family dashboard for this phone's own sign-in. */
+function deviceTimeZone(): string | undefined {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Trades the 6-digit code from a caregiver for this phone's own sign-in. */
 export function pair(code: string, deviceName: string): Promise<PairResult> {
   return request<PairResult>("/api/pair", { method: "POST", body: JSON.stringify({ code, deviceName }) });
 }
 
-/** Calls for the senior this phone is paired with. */
-export function apiFor(session: Session) {
+/** Creates an account. A senior also gets their own care profile (returned as seniorId). */
+export function signUp(input: { name: string; email: string; password: string; role: Role; preferredName?: string }): Promise<AuthResult> {
+  return request<AuthResult>("/api/auth/signup", { method: "POST", body: JSON.stringify({ ...input, timeZone: deviceTimeZone() }) });
+}
+
+export function signIn(email: string, password: string): Promise<AuthResult> {
+  return request<AuthResult>("/api/auth/login", { method: "POST", body: JSON.stringify({ email, password }) });
+}
+
+/** Calls for a signed-in account (caregiver or senior). */
+export function accountApi(token: string) {
+  return {
+    me: () => request<Me>("/api/me", { token }),
+    signOut: () => request<void>("/api/auth/logout", { method: "POST", token }).catch(() => undefined),
+    addSenior: (name: string, preferredName?: string) =>
+      request<SeniorSummary>("/api/seniors", { method: "POST", token, body: JSON.stringify({ name, preferredName, timeZone: deviceTimeZone() }) }),
+    acceptInvite: (code: string) => request<SeniorSummary>("/api/invites/accept", { method: "POST", token, body: JSON.stringify({ code }) }),
+  };
+}
+
+export type AccountApi = ReturnType<typeof accountApi>;
+
+/** Calls about one senior. Works with a paired phone's token or an account's token. */
+export function apiFor(session: { seniorId: string; token?: string }) {
   const call = <T>(path: string, init: RequestInit = {}) =>
     request<T>(`/api/seniors/${encodeURIComponent(session.seniorId)}${path}`, { ...init, token: session.token });
   return {
@@ -50,6 +94,13 @@ export function apiFor(session: Session) {
     taken: (doseId: string) => call<MedicationDose>(`/medications/${encodeURIComponent(doseId)}/taken`, { method: "POST" }),
     help: () => call<unknown>("/help", { method: "POST" }),
     sendHealth: (metrics: HealthMetrics) => call<HealthMetrics>("/health", { method: "POST", body: JSON.stringify(metrics) }),
+    checkIn: (mood: Mood, note: string) => call<TimelineEntry>("/checkins", { method: "POST", body: JSON.stringify({ mood, note }) }),
+    // The rest need an account (a paired phone can't do them):
+    addMedicine: (m: MedicineInput) => call<MedicationDose>("/medicines", { method: "POST", body: JSON.stringify(m) }),
+    removeMedicine: (doseId: string) => call<void>(`/medicines/${encodeURIComponent(doseId)}`, { method: "DELETE" }),
+    resolveAlert: (alertId: string) => call<FamilyAlert>(`/alerts/${encodeURIComponent(alertId)}/resolve`, { method: "POST" }),
+    pairingCode: () => call<ShareCode>("/pairing-code", { method: "POST" }),
+    inviteCode: () => call<ShareCode>("/invite", { method: "POST" }),
   };
 }
 

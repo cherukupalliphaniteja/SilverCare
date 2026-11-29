@@ -3,15 +3,15 @@ import { useState } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { ApiError, DEMO_SENIOR_ID, pair } from "../api";
 import { Aria } from "../components/Aria";
-import { BigButton, text } from "../components/Ui";
-import type { Session } from "../session";
+import { BackLink, BigButton, text } from "../components/Ui";
+import type { PhoneSession } from "../session";
 import { colors } from "../theme";
 
 /**
- * First screen on a new phone: type the 6-digit code from the family dashboard.
+ * A senior connects their phone with the 6-digit code a caregiver made in SilverCare.
  * "Try the demo" opens the demo senior, which only works while the API runs without a database.
  */
-export function Pair({ onPaired }: { onPaired: (s: Session) => void }) {
+export function Pair({ onPaired, onBack }: { onPaired: (s: PhoneSession) => void; onBack?: () => void }) {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -25,7 +25,7 @@ export function Pair({ onPaired }: { onPaired: (s: Session) => void }) {
     try {
       const name = Device.deviceName || `${Device.manufacturer ?? ""} ${Device.modelName ?? "phone"}`.trim();
       const r = await pair(digits, name);
-      onPaired({ seniorId: r.seniorId, preferredName: r.preferredName, token: r.token });
+      onPaired({ kind: "phone", seniorId: r.seniorId, preferredName: r.preferredName, token: r.token });
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Something went wrong. Please try again.");
     } finally {
@@ -36,6 +36,7 @@ export function Pair({ onPaired }: { onPaired: (s: Session) => void }) {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
+        {onBack ? <BackLink onPress={onBack} label="Back" /> : null}
         <View style={{ alignItems: "center" }}>
           <Aria size={150} waving />
         </View>
@@ -43,7 +44,7 @@ export function Pair({ onPaired }: { onPaired: (s: Session) => void }) {
           Hello! I'm Aria 👋
         </Text>
         <Text style={[text.body, { textAlign: "center" }]}>
-          Let's connect this phone to your family. Please type the 6 numbers they gave you.
+          Let's connect this phone to your family. Please type the 6 numbers your caregiver gave you.
         </Text>
         <TextInput
           value={code}
@@ -54,7 +55,7 @@ export function Pair({ onPaired }: { onPaired: (s: Session) => void }) {
           style={styles.code}
           accessibilityLabel="Six digit code from your family"
           maxLength={7}
-          autoFocus
+          
           onSubmitEditing={submit}
         />
         {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -64,9 +65,9 @@ export function Pair({ onPaired }: { onPaired: (s: Session) => void }) {
           <BigButton emoji="🔗" label="Connect" onPress={submit} disabled={digits.length !== 6} />
         )}
         <Text style={[text.muted, { textAlign: "center" }]}>
-          Family: you'll find the code on the SilverCare dashboard, under Care plan & settings.
+          Caregivers: open SilverCare, pick this person, and press “Connect their phone” to get the code.
         </Text>
-        <Pressable accessibilityRole="button" onPress={() => onPaired({ seniorId: DEMO_SENIOR_ID, preferredName: "Dorothy", demo: true })} style={styles.demo}>
+        <Pressable accessibilityRole="button" onPress={() => onPaired({ kind: "phone", seniorId: DEMO_SENIOR_ID, preferredName: "Dorothy", demo: true })} style={styles.demo}>
           <Text style={styles.demoText}>Just looking? Try the demo</Text>
         </Pressable>
       </ScrollView>

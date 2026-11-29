@@ -1,6 +1,6 @@
 import cors from "cors";
 import express, { type NextFunction, type Request, type Response } from "express";
-import type { FamilyContact, HealthMetrics, MedicineInput, ServerInfo } from "@silvercare/shared";
+import { MOODS, MOOD_EMOJI, type FamilyContact, type HealthMetrics, type MedicineInput, type Mood, type ServerInfo } from "@silvercare/shared";
 import { AuthError, publicUser, type Accounts, type UserRecord } from "./accounts.js";
 import { Aria } from "./aria.js";
 import type { Notifier } from "./notify.js";
@@ -151,9 +151,28 @@ export function createApp({ store, aria, accounts, notifier, apiKey, demo = fals
 
   // ---- Family accounts -----------------------------------------------------
 
+  /**
+   * Sign up as a caregiver (the default) or as a senior. A senior gets their own
+   * care profile straight away, so they can add medicines and check-ins themselves.
+   */
   app.post("/api/auth/signup", authLimit, async (req, res) => {
     const b = req.body ?? {};
-    res.status(201).json(await accounts.signUp(String(b.name ?? ""), String(b.email ?? ""), String(b.password ?? "")));
+    const role = b.role === "senior" ? "senior" : "caregiver";
+    if (role === "senior" && b.timeZone !== undefined && b.timeZone !== "" && !isTimeZone(b.timeZone)) throw new BadRequest("Unknown time zone.");
+    const result = await accounts.signUp(String(b.name ?? ""), String(b.email ?? ""), String(b.password ?? ""), role);
+    let seniorId: string | undefined;
+    if (role === "senior") {
+      const senior = store.createSenior({
+        name: result.user.name,
+        preferredName: str(b.preferredName, 40),
+        timeZone: b.timeZone || undefined,
+        familyContacts: [],
+      });
+      accounts.grant(result.user.id, senior.id);
+      store.addTimeline(senior.id, "🌱", `${senior.preferredName} started using SilverCare.`);
+      seniorId = senior.id;
+    }
+    res.status(201).json({ ...result, seniorId });
   });
 
   app.post("/api/auth/login", authLimit, async (req, res) => {
@@ -264,6 +283,27 @@ export function createApp({ store, aria, accounts, notifier, apiKey, demo = fals
     }
     if (typeof body.source === "string") metrics.source = body.source.slice(0, 60);
     res.json(store.updateHealth(id, metrics));
+  });
+
+  /** How the senior is feeling: logged by the senior, or by a caregiver after talking with them. */
+  app.post("/api/seniors/:seniorId/checkins", (req, res) => {
+    const id = seniorFor(req, res);
+    const b = req.body ?? {};
+    if (!MOODS.includes(b.mood)) throw new BadRequest(`Pick a mood: ${MOODS.join(", ")}.`);
+    const mood = b.mood as Mood;
+    const note = str(b.note, 500) ?? "";
+    const c = caller(res);
+    const senior = store.senior(id);
+    const self = c.kind === "phone" || (c.kind === "family" && c.user.role === "senior");
+    const who = self ? senior.preferredName : c.kind === "family" ? c.user.name : "Someone";
+    store.setMood(id, mood, note || `Feeling ${mood}`);
+    const said = note ? `: "${note}"` : ".";
+    const entry = store.addTimeline(
+      id,
+      MOOD_EMOJI[mood],
+      self ? `Checked in, feeling ${mood}${said}` : `${who} checked in with ${senior.preferredName}, feeling ${mood}${said}`,
+    );
+    res.status(201).json(entry);
   });
 
   app.post("/api/seniors/:seniorId/help", (req, res) => {
