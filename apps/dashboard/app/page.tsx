@@ -1,52 +1,29 @@
 import { MOOD_EMOJI, type TodaySnapshot } from "@silvercare/shared";
+import { resolveAlert } from "./actions";
 import { AriaFace } from "./AriaFace";
-import { getToday } from "./api";
+import { api, pickSenior, requireMe, serverInfo } from "./lib/api";
+import { ago, day, time, todayLine } from "./lib/format";
+import { AutoRefresh } from "./ui/AutoRefresh";
+import { PushToggle } from "./ui/PushToggle";
+import { TopBar } from "./ui/TopBar";
 
 export const dynamic = "force-dynamic";
 
-const SENIOR_ID = process.env.SILVERCARE_SENIOR_ID ?? "dorothy";
-
-function time(iso: string) {
-  return new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
-}
-
-function day(iso: string) {
-  return new Date(iso).toLocaleString("en-US", { weekday: "long", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
-}
-
-function ago(iso?: string) {
-  if (!iso) return "hasn't talked to Aria yet today";
-  const mins = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
-  if (mins < 1) return "talked to Aria just now";
-  if (mins < 60) return `last talked ${mins} min ago`;
-  return `last talked ${Math.round(mins / 60)} h ago`;
-}
-
 function headline(t: TodaySnapshot) {
   const name = t.senior.preferredName;
-  if (t.alerts.some((a) => a.level === "urgent")) return `${name} needs you 🚨`;
+  if (t.alerts.some((a) => a.level === "urgent" && !a.resolvedAt)) return `${name} needs you 🚨`;
   if (t.medications.some((m) => m.status === "missed")) return `${name} missed a medicine 💊`;
   if (t.mood.mood === "low" || t.mood.mood === "worried") return `${name} seems a bit down today ${MOOD_EMOJI[t.mood.mood]}`;
   if (t.mood.mood === "tired") return `${name} is having a quieter day ${MOOD_EMOJI.tired}`;
   return `${name} is doing well today ${MOOD_EMOJI[t.mood.mood]}`;
 }
 
-export default async function Dashboard() {
-  let t: TodaySnapshot;
-  try {
-    t = await getToday(SENIOR_ID);
-  } catch (err) {
-    return (
-      <main className="wrap">
-        <section className="panel">
-          <h1 className="title">Can't reach SilverCare 😕</h1>
-          <p className="muted">
-            Start the API with <code>npm run dev:api</code>, then refresh. ({(err as Error).message})
-          </p>
-        </section>
-      </main>
-    );
-  }
+export default async function Dashboard({ searchParams }: { searchParams: Promise<{ s?: string; error?: string }> }) {
+  const { s: wanted, error } = await searchParams;
+  const { me, token } = await requireMe();
+  const senior = pickSenior(me, wanted);
+  const tz = senior.timeZone;
+  const [t, info] = await Promise.all([api<TodaySnapshot>(`/api/seniors/${senior.id}/today`, { token }), serverInfo()]);
 
   const meds = t.medications;
   const taken = meds.filter((m) => m.status === "taken").length;
@@ -56,41 +33,51 @@ export default async function Dashboard() {
 
   return (
     <>
-      <header className="topbar">
-        <div className="wrap topbar-inner">
-          <div className="brand">
-            <span aria-hidden="true">💜</span> SilverCare
-          </div>
-          <nav className="nav" aria-label="Main">
-            <a href="#" aria-current="page">Overview</a>
-            <a href="#medicines">Medicines</a>
-            <a href="#health">Health</a>
-            <a href="#aria">Conversations</a>
-          </nav>
-        </div>
-      </header>
+      <TopBar seniors={me.seniors} current={senior} active="overview" userName={me.user.name} />
+      <AutoRefresh />
 
       <main className="wrap stack">
         <div className="hero">
           <div>
             <p className="muted">
-              {new Date().toLocaleDateString("en-US", { weekday: "long", day: "numeric", month: "long" })} · {ago(t.lastTalkedAt)}
+              {todayLine(tz)} · {t.senior.preferredName} {ago(t.lastTalkedAt)}
             </p>
             <h1 className="title">{headline(t)}</h1>
           </div>
+          <div className="hero-actions">
+            <PushToggle vapidPublicKey={info?.vapidPublicKey} />
           {seniorPhone && (
             <a className="btn" href={`tel:${seniorPhone}`}>
               <span aria-hidden="true">📞</span> Call {t.senior.preferredName}
             </a>
           )}
+          </div>
         </div>
 
+        {error && <p className="banner banner-urgent">{error}</p>}
+        {t.medications.length === 0 && (
+          <p className="banner banner-info">
+            👋 Next steps: <a href={`/manage?s=${senior.id}`}>add {t.senior.preferredName}'s medicines and connect their phone</a>.
+          </p>
+        )}
+
         {t.alerts.map((a) => (
-          <div key={a.id} className={`banner banner-${a.level}`}>
-            <span className="banner-emoji" aria-hidden="true">{a.emoji}</span>
-            <p>
-              <strong>{a.title}.</strong> {a.detail} <span className="muted">· {time(a.at)}</span>
+          <div key={a.id} className={`banner banner-${a.resolvedAt ? "done" : a.level}`}>
+            <span className="banner-emoji" aria-hidden="true">{a.resolvedAt ? "✅" : a.emoji}</span>
+            <p className="grow-text">
+              <strong>{a.title}.</strong> {a.detail} <span className="muted">· {time(a.at, tz)}</span>
+              {a.sentTo?.length ? <span className="muted"> · Sent to {a.sentTo.join(", ")}</span> : null}
+              {a.resolvedAt ? <span className="muted"> · Handled by {a.resolvedBy}</span> : null}
             </p>
+            {!a.resolvedAt && (
+              <form action={resolveAlert}>
+                <input type="hidden" name="seniorId" value={senior.id} />
+                <input type="hidden" name="alertId" value={a.id} />
+                <button className="btn btn-soft" type="submit">
+                  ✓ I've handled it
+                </button>
+              </form>
+            )}
           </div>
         ))}
 
@@ -115,8 +102,8 @@ export default async function Dashboard() {
             <p className="card-note">
               {h.usualSteps && h.steps !== undefined
                 ? h.steps < h.usualSteps * 0.8
-                  ? `Below her usual ${h.usualSteps.toLocaleString()}`
-                  : "Around her usual"
+                  ? `Below the usual ${h.usualSteps.toLocaleString()}`
+                  : "Around the usual"
                 : "No usual yet"}
             </p>
           </section>
@@ -137,7 +124,7 @@ export default async function Dashboard() {
             <ol className="timeline">
               {t.timeline.map((e) => (
                 <li key={e.id}>
-                  <span className="muted when">{time(e.at)}</span>
+                  <span className="muted when">{time(e.at, tz)}</span>
                   <span aria-hidden="true">{e.emoji}</span>
                   <span>{e.text}</span>
                 </li>
@@ -146,10 +133,11 @@ export default async function Dashboard() {
           </section>
           <section className="panel mint side">
             <h2 className="panel-title">📅 Coming up</h2>
+            {t.appointments.length === 0 && <p className="muted">Nothing planned.</p>}
             {t.appointments.map((a) => (
               <div key={a.id} className="mini">
                 <strong>{a.emoji} {a.title}</strong>
-                <span className="muted">{day(a.when)}</span>
+                <span className="muted">{day(a.when, tz)}</span>
               </div>
             ))}
             <h2 className="panel-title">💊 Today's medicines</h2>
@@ -157,7 +145,7 @@ export default async function Dashboard() {
               <div key={m.id} className="mini">
                 <strong>{m.name} {m.dose}</strong>
                 <span className={`muted status-${m.status}`}>
-                  {m.time} · {m.status === "taken" && m.takenAt ? `taken at ${time(m.takenAt)} ✓` : m.status}
+                  {m.time} · {m.status === "taken" && m.takenAt ? `taken at ${time(m.takenAt, tz)} ✓` : m.status}
                 </span>
               </div>
             ))}

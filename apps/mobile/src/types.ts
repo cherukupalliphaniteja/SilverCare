@@ -23,7 +23,7 @@ export interface HealthMetrics {
 }
 
 export interface TodaySnapshot {
-  senior: { id: string; preferredName: string; familyContacts: { name: string; relation: string; phone: string }[] };
+  senior: { id: string; preferredName: string; timeZone?: string; familyContacts: { name: string; relation: string; phone: string }[] };
   greeting: string;
   medications: MedicationDose[];
   health: HealthMetrics;
@@ -34,4 +34,10 @@ export interface TodaySnapshot {
 export interface ChatReply {
   reply: string;
   scripted: boolean;
+}
+
+export interface PairResult {
+  token: string;
+  seniorId: string;
+  preferredName: string;
 }

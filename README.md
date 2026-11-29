@@ -13,16 +13,31 @@ apps/mobile      The senior's phone app. Expo / React Native (iPhone and Android
 packages/shared  Types shared by the API and the dashboard.
 ```
 
+## What it does
+
+- **Senior's phone app** (iPhone and Android): talk to Aria by voice or by tapping, tick off
+  medicines, see steps, heart rate and sleep from the watch (Apple Health / Health Connect),
+  and a big **I need help** button.
+- **Family dashboard**: how they're doing today, alerts, and the care plan (medicines,
+  visits, family contacts). Family members sign in with email and password, and can invite
+  each other.
+- **Alerts** go to the family as pop-up notifications on their phone or computer (free),
+  email (free with Resend) and, optionally, text messages (Twilio). They fire for "I need
+  help", falls or emergencies Aria hears about, medicines missed by 2 hours, and the same
+  complaint on 3 different days.
+- The phone is connected once with a **6-digit pairing code** from the dashboard, so the
+  senior never needs a password.
+
 ## Run it
 
-Needs Node 20+. No accounts or keys needed to try it: the API starts with demo data
-(Dorothy and her daughter Sarah) and a scripted Aria.
+Needs Node 20+. No accounts or keys needed to try it: with no `DATABASE_URL`, the API starts
+in demo mode with made-up data (Dorothy and her daughter Sarah) and a scripted Aria.
 
 ```bash
 npm install
 npm run build -w @silvercare/shared
 npm run dev:api          # http://localhost:4000
-npm run dev:dashboard    # http://localhost:3000
+npm run dev:dashboard    # http://localhost:3000, sign in as demo@silvercare.app / silvercare-demo
 ```
 
 The phone app is installed separately:
@@ -30,20 +45,38 @@ The phone app is installed separately:
 ```bash
 cd apps/mobile
 npm install
-npx expo start           # press i (iPhone simulator), a (Android), or scan the QR code with Expo Go
+npx expo start           # Expo Go works for everything except voice and watch data
 ```
 
-On a real phone, set `EXPO_PUBLIC_API_URL` to your computer's address (see `.env.example`).
+In the app, tap **Try the demo**, or type a pairing code from the dashboard. On a real phone,
+set `EXPO_PUBLIC_API_URL` to your computer's address (see `.env.example`).
 
-To get the real Aria, put `ANTHROPIC_API_KEY` in `apps/api/.env`.
+**Putting it online for free, and building the phone app for your own iPhone and Android:**
+see [docs/FREE-SETUP.md](docs/FREE-SETUP.md).
+
+**Before any real senior uses it:** see [docs/BEFORE-REAL-USE.md](docs/BEFORE-REAL-USE.md).
+Until then, use made-up data only.
 
 ## Checks
 
 ```bash
-npm test                 # API unit tests (medicine timing, concern tracking, scripted Aria)
+npm test                 # API tests: accounts, pairing, care plan, alerts, time zones
+TEST_DATABASE_URL=postgres://... npm test   # also tests saving to a real Postgres
 npm run typecheck        # API, dashboard, shared types
 cd apps/mobile && npx tsc --noEmit
 ```
+
+## How it fits together
+
+| Part | Where | Notes |
+| --- | --- | --- |
+| Data | `apps/api/src/store.ts` | Everything about a senior, worked out in their own time zone |
+| Saving | `apps/api/src/db.ts` | Any Postgres. One table of JSON documents, written through on every change |
+| Sign-in | `apps/api/src/accounts.ts` | Family email + password (scrypt), phone pairing codes, invite codes. Only token hashes are stored |
+| Alerts | `apps/api/src/notify.ts` | Browser push (keys made and saved automatically), Resend email, Twilio texts |
+| Aria | `apps/api/src/aria.ts` | Claude with tools, or the scripted stand-in |
+| Voice | `apps/mobile/src/voice.ts` | The phone's own speech recognition |
+| Watch data | `apps/mobile/src/health.ts` | Apple Health (iPhone), Health Connect (Android), read-only |
 
 ## How Aria works
 
@@ -52,25 +85,18 @@ steps) and four tools:
 
 | Tool | What it does |
 | --- | --- |
-| `log_medication` | Ticks off a medicine when she says she took it |
+| `log_medication` | Ticks off a medicine when they say they took it |
 | `note_health_concern` | Records a symptom. The same one on 3 separate days alerts the family |
 | `record_mood` | Updates the mood card on the family dashboard |
 | `alert_family` | Urgent alert for falls and emergencies |
 
-Without an API key, a keyword-based stand-in does the same things, so the whole app can be
-tried offline.
+Without an API key, a keyword-based stand-in does the same things, so the whole app works
+for free.
 
-## What's not built yet
+## Known limits
 
-- **Watch and fitness-band data.** `apps/mobile/src/health.ts` is where Apple Health (iPhone)
-  and Health Connect (Android) plug in. Both need native modules, so they only work in a
-  custom development build (not Expo Go) and must be tested on real phones. The API already
-  accepts readings at `POST /api/seniors/:id/health`.
-- **Voice input.** Aria speaks her replies aloud (expo-speech); the senior types or taps quick
-  replies for now. Speech-to-text needs a native module or a transcription service.
-- **Accounts and a database.** Data lives in memory and resets on restart. Before real use:
-  add sign-in for families, per-device credentials for the phone app (the phone currently
-  calls the API without a key), and a database.
-- **Real alerts.** Family alerts show on the dashboard; SMS or push notifications are next.
-- **Health-data compliance.** Nothing here is reviewed for HIPAA or similar rules. Get advice
-  before real health data goes in.
+- Watch data is read when the app is open (and every 15 minutes while it stays open), not
+  in the background.
+- One API server at a time (see docs/BEFORE-REAL-USE.md).
+- On free Render, the API sleeps when idle unless the keep-awake workflow is on.
+- Nothing here is reviewed for HIPAA or similar rules yet. See docs/BEFORE-REAL-USE.md.
