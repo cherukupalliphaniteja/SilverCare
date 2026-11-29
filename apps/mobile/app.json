@@ -60,13 +60,17 @@
         "expo-build-properties",
         {
           "android": {
-            "compileSdkVersion": 36,
-            "targetSdkVersion": 36,
             "minSdkVersion": 26
           }
         }
       ]
     ],
-    "scheme": "silvercare"
+    "scheme": "silvercare",
+    "extra": {
+      "eas": {
+        "projectId": "72f83fe0-a429-4349-82b8-44edd44d79a3"
+      }
+    },
+    "owner": "phani_teja_cherukupalli"
   }
 }

@@ -3,7 +3,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import type { AuthResult, FamilyContact, Senior, ShareCode } from "@silvercare/shared";
+import type { AuthResult, ChatReply, FamilyContact, Senior, ShareCode } from "@silvercare/shared";
 import { ApiError, SESSION_COOKIE, api, sessionToken } from "./lib/api";
 import { zonedToIso } from "./lib/format";
 
@@ -64,18 +64,30 @@ export async function signIn(_prev: FormState, form: FormData): Promise<FormStat
   redirect("/");
 }
 
+/**
+ * One sign-up for everyone. Family members and caregivers go on to set up the
+ * person they look after; a loved one gets their own care profile and goes straight to Aria.
+ */
 export async function signUp(_prev: FormState, form: FormData): Promise<FormState> {
+  const role = field(form, "role") === "senior" ? "senior" : "caregiver";
   try {
     await startSession(
       await api<AuthResult>("/api/auth/signup", {
         method: "POST",
-        body: { name: field(form, "name"), email: field(form, "email"), password: String(form.get("password") ?? "") },
+        body: {
+          name: field(form, "name"),
+          email: field(form, "email"),
+          password: String(form.get("password") ?? ""),
+          role,
+          preferredName: role === "senior" ? field(form, "preferredName") || undefined : undefined,
+          timeZone: role === "senior" ? field(form, "timeZone") || undefined : undefined,
+        },
       }),
     );
   } catch (err) {
     return { error: message(err) };
   }
-  redirect("/setup");
+  redirect(role === "senior" ? "/aria" : "/setup");
 }
 
 export async function signOut() {
@@ -183,6 +195,42 @@ export async function removeAppointment(form: FormData) {
 export async function removePhone(form: FormData) {
   const id = field(form, "seniorId");
   await change(`/manage?s=${id}#phone`, (t) => api(`/api/seniors/${id}/phones/${encodeURIComponent(field(form, "deviceId"))}`, { method: "DELETE", token: t }));
+}
+
+/** Where to go back to after a change: only pages on this site. */
+function backTo(form: FormData, fallback: string): string {
+  const b = field(form, "back");
+  return b.startsWith("/") && !b.startsWith("//") ? b : fallback;
+}
+
+/** A check-in: the loved one's mood and how they feel, from them or from family after a talk. */
+export async function checkIn(form: FormData) {
+  const id = field(form, "seniorId");
+  await change(backTo(form, `/?s=${id}`), (t) =>
+    api(`/api/seniors/${id}/checkins`, { method: "POST", token: t, body: { mood: field(form, "mood"), note: field(form, "note"), by: field(form, "by") || undefined } }),
+  );
+}
+
+export async function takeMedicine(form: FormData) {
+  const id = field(form, "seniorId");
+  await change(backTo(form, "/aria"), (t) =>
+    api(`/api/seniors/${id}/medications/${encodeURIComponent(field(form, "doseId"))}/taken`, { method: "POST", token: t }),
+  );
+}
+
+export async function needHelp(form: FormData) {
+  const id = field(form, "seniorId");
+  await change("/aria?help=1", (t) => api(`/api/seniors/${id}/help`, { method: "POST", token: t }));
+}
+
+/** One message to Aria; the reply comes back to the chat on the page. */
+export async function talkToAria(seniorId: string, text: string): Promise<{ reply?: string; error?: string }> {
+  try {
+    const r = await api<ChatReply>(`/api/seniors/${encodeURIComponent(seniorId)}/chat`, { method: "POST", token: await token(), body: { message: text } });
+    return { reply: r.reply };
+  } catch (err) {
+    return { error: message(err) };
+  }
 }
 
 export async function resolveAlert(form: FormData) {

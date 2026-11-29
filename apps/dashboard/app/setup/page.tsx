@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { createSenior, joinFamily } from "../actions";
 import { requireMe } from "../lib/api";
 import { AuthForm } from "../ui/AuthForm";
@@ -8,6 +9,7 @@ export const dynamic = "force-dynamic";
 
 export default async function Setup() {
   const { me } = await requireMe();
+  if (me.user.role === "senior") redirect("/aria");
   return (
     <>
       <TopBar seniors={me.seniors} current={me.seniors[0]} active="manage" userName={me.user.name} />
@@ -52,7 +54,7 @@ export default async function Setup() {
           </section>
           <section className="panel mint side">
             <h2 className="panel-title">👋 Joining your family?</h2>
-            <p>If someone in your family already set up SilverCare, ask them for an invite code (Care plan & settings → Family).</p>
+            <p>If someone in your family already set up SilverCare, ask them for an invite code (Care plan & settings → Family). A loved one or their caregiver can make one too, on the Aria page.</p>
             <AuthForm action={joinFamily} submit="Join">
               <label>
                 Invite code

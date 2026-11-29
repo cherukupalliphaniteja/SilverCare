@@ -1,6 +1,7 @@
 import { signUp } from "../actions";
 import { AriaFace } from "../AriaFace";
 import { AuthForm } from "../ui/AuthForm";
+import { SignupFields } from "../ui/SignupFields";
 
 export default function Signup() {
   return (
@@ -9,23 +10,12 @@ export default function Signup() {
         <div className="panel-head">
           <AriaFace size={64} />
           <div>
-            <h1 className="title small">Create a family account 🌷</h1>
-            <p className="muted">You'll set up your loved one's phone next.</p>
+            <h1 className="title small">Join SilverCare 🌷</h1>
+            <p className="muted">Pick who you are. Everything the loved one or caregiver updates shows up for family.</p>
           </div>
         </div>
         <AuthForm action={signUp} submit="Create account">
-          <label>
-            Your name
-            <input name="name" autoComplete="name" required />
-          </label>
-          <label>
-            Email
-            <input name="email" type="email" autoComplete="email" required />
-          </label>
-          <label>
-            Password <span className="muted">(at least 8 characters)</span>
-            <input name="password" type="password" autoComplete="new-password" minLength={8} required />
-          </label>
+          <SignupFields />
         </AuthForm>
         <p className="muted">
           Already have an account? <a href="/login">Sign in</a>
