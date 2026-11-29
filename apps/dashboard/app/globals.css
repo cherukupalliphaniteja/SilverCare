@@ -169,3 +169,12 @@ textarea { font: inherit; font-size: 16px; padding: 11px 12px; border-radius: 12
 .mic { flex-shrink: 0; }
 .status-box-missed { border: 2px solid var(--danger); }
 .status-box-taken { background: var(--mint); }
+
+/* ---- Welcome choices ---- */
+.choice { display: flex; align-items: center; gap: 14px; padding: 18px; border-radius: 18px; border: 2px solid var(--lavender); background: #fff; text-decoration: none; color: var(--ink); }
+.choice:hover { border-color: var(--primary); background: var(--lavender); color: var(--ink); }
+.choice > span:last-child { display: flex; flex-direction: column; gap: 2px; font-size: 18px; }
+.choice .muted { font-size: 15px; }
+.choice-emoji { font-size: 40px; }
+.back-link { align-self: flex-start; font-weight: 700; text-decoration: none; }
+.fieldset[hidden], .roles[hidden] { display: none !important; }

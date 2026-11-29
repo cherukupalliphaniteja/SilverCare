@@ -35,16 +35,23 @@ interface DeviceRecord extends Device {
 }
 
 interface CodeRecord {
-  kind: "pair" | "invite";
+  kind: "pair" | "invite" | "reset";
+  /** For a reset code: empty. */
   seniorId: string;
+  /** For a reset code: the user whose password it resets. */
   createdBy: string;
   expiresAt: string;
+  /** Wrong guesses so far (reset codes only). */
+  misses?: number;
 }
 
 export const SESSION_DAYS = 60;
 export const PAIR_CODE_MINUTES = 15;
 export const INVITE_CODE_DAYS = 7;
 export const MIN_PASSWORD = 8;
+export const RESET_CODE_MINUTES = 30;
+/** Wrong guesses before a reset code stops working. */
+export const RESET_CODE_TRIES = 5;
 
 export class AuthError extends Error {
   constructor(
@@ -251,6 +258,71 @@ export class Accounts {
         this.save("code", code, () => undefined);
       }
     }
+  }
+
+  // ---- Forgotten passwords ---------------------------------------------------
+
+  /**
+   * Makes a 6-digit code to reset this email's password, replacing any earlier one.
+   * Returns undefined when there is no such account (callers must not reveal that).
+   */
+  startReset(email: string): { code: string; user: User } | undefined {
+    const user = this.findByEmail(email);
+    if (!user) return undefined;
+    this.dropExpiredCodes();
+    for (const [code, r] of this.codes) {
+      if (r.kind === "reset" && r.createdBy === user.id) {
+        this.codes.delete(code);
+        this.save("code", code, () => undefined);
+      }
+    }
+    let code: string;
+    do code = String(randomInt(0, 1_000_000)).padStart(6, "0");
+    while (this.codes.has(`reset:${code}`));
+    const key = `reset:${code}`;
+    const record: CodeRecord = {
+      kind: "reset",
+      seniorId: "",
+      createdBy: user.id,
+      expiresAt: new Date(this.clock().getTime() + RESET_CODE_MINUTES * 60_000).toISOString(),
+      misses: 0,
+    };
+    this.codes.set(key, record);
+    this.save("code", key, () => this.codes.get(key));
+    return { code, user: publicUser(user) };
+  }
+
+  /** Checks the code, sets the new password, signs out everywhere else, and signs in here. */
+  async finishReset(email: string, rawCode: string, password: string): Promise<{ token: string; user: User }> {
+    const bad = new AuthError("That code didn't work or has expired. Ask for a new one.", 400);
+    const user = this.findByEmail(email);
+    if (!user) throw bad;
+    const mine = [...this.codes].find(([, r]) => r.kind === "reset" && r.createdBy === user.id);
+    if (!mine) throw bad;
+    const [key, record] = mine;
+    if (new Date(record.expiresAt) <= this.clock()) {
+      this.codes.delete(key);
+      this.save("code", key, () => undefined);
+      throw bad;
+    }
+    if (key !== `reset:${rawCode.replace(/\D/g, "")}`) {
+      record.misses = (record.misses ?? 0) + 1;
+      if (record.misses >= RESET_CODE_TRIES) this.codes.delete(key);
+      this.save("code", key, () => this.codes.get(key));
+      throw bad;
+    }
+    if (password.length < MIN_PASSWORD) throw new AuthError(`Passwords need at least ${MIN_PASSWORD} characters.`, 400);
+    this.codes.delete(key);
+    this.save("code", key, () => undefined);
+    user.passwordHash = await hashPassword(password);
+    this.saveUser(user);
+    for (const [id, s] of this.sessions) {
+      if (s.userId === user.id) {
+        this.sessions.delete(id);
+        this.save("session", id, () => undefined);
+      }
+    }
+    return { token: this.startSession(user.id), user: publicUser(user) };
   }
 
   pairingCode(seniorId: string, createdBy: string): ShareCode {

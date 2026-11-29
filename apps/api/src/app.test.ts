@@ -184,3 +184,28 @@ describe("roles and check-ins", () => {
     expect((await call("POST", `/api/seniors/${mum.id}/checkins`, { mood: "calm" }, stranger.token)).status).toBe(403);
   });
 });
+
+describe("forgotten password", () => {
+  it("resets with the code, signs out old sessions, and limits guesses", async () => {
+    const { call, accounts } = await start();
+    const old = (await call("POST", "/api/auth/signup", { name: "Sam", email: "sam@example.com", password: "first password" })).body;
+    // Unknown emails get the same answer.
+    expect((await call("POST", "/api/auth/forgot", { email: "nobody@example.com" })).body).toEqual({ ok: true, delivery: "server-log" });
+    const reset = accounts.startReset("SAM@example.com")!;
+    expect(reset.code).toMatch(/^\d{6}$/);
+    const wrong = reset.code === "000000" ? "111111" : "000000";
+    expect((await call("POST", "/api/auth/reset", { email: "sam@example.com", code: wrong, password: "second password" })).status).toBe(400);
+    const ok = await call("POST", "/api/auth/reset", { email: "sam@example.com", code: reset.code, password: "second password" });
+    expect(ok.status).toBe(200);
+    expect(ok.body.token).toMatch(/^scs_/);
+    expect((await call("GET", "/api/me", undefined, old.token)).status).toBe(401);
+    expect((await call("POST", "/api/auth/login", { email: "sam@example.com", password: "second password" })).status).toBe(200);
+    // The code works once.
+    expect((await call("POST", "/api/auth/reset", { email: "sam@example.com", code: reset.code, password: "third password" })).status).toBe(400);
+    // Five wrong guesses use up a code.
+    const again = accounts.startReset("sam@example.com")!;
+    const miss = again.code === "000000" ? "111111" : "000000";
+    for (let i = 0; i < 5; i++) await call("POST", "/api/auth/reset", { email: "sam@example.com", code: miss, password: "third password" });
+    expect((await call("POST", "/api/auth/reset", { email: "sam@example.com", code: again.code, password: "third password" })).status).toBe(400);
+  });
+});
