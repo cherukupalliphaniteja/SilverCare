@@ -71,6 +71,16 @@ export function signIn(email: string, password: string): Promise<AuthResult> {
   return request<AuthResult>("/api/auth/login", { method: "POST", body: JSON.stringify({ email, password }) });
 }
 
+/** Forgot password, step 1: email a 6-digit code. Answers the same whether or not the account exists. */
+export function forgotPassword(email: string): Promise<{ ok: boolean; delivery: "email" | "server-log" }> {
+  return request("/api/auth/forgot", { method: "POST", body: JSON.stringify({ email }) });
+}
+
+/** Forgot password, step 2: the code and a new password. Signs in. */
+export function resetPassword(email: string, code: string, password: string): Promise<AuthResult> {
+  return request<AuthResult>("/api/auth/reset", { method: "POST", body: JSON.stringify({ email, code, password }) });
+}
+
 /** Calls for a signed-in account (caregiver or senior). */
 export function accountApi(token: string) {
   return {

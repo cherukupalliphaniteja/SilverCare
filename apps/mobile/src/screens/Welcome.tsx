@@ -4,41 +4,68 @@ import { Aria } from "../components/Aria";
 import { BackLink, BigButton, LinkButton, text } from "../components/Ui";
 import type { Session } from "../session";
 import { colors } from "../theme";
+import type { Role } from "../types";
 import { AccountForm } from "./AccountForm";
+import { ForgotPassword } from "./ForgotPassword";
 import { Pair } from "./Pair";
 
-type Step = "start" | "caregiver" | "senior" | "senior-account" | "senior-code";
+type Side = "loved" | "family";
+type Step =
+  | { at: "start" }
+  | { at: "side"; side: Side }
+  | { at: "account"; side: Side; mode: "signin" | "signup" }
+  | { at: "forgot"; side: Side }
+  | { at: "code" };
+
+const roleOf = (side: Side): Role => (side === "loved" ? "senior" : "caregiver");
 
 /**
- * The first screen on a new phone. Everyone uses the same app:
- * - "Loved one or caregiver": the loved one's own phone, used by them and by
- *   the caregiver who is with them. Sign in, or connect with a code from family.
- * - "Family": sign in to follow and manage one or more loved ones.
+ * The front door. First: who is using this phone?
+ * - "Loved one or caregiver": the loved one's own phone, used by them and by the
+ *   caregiver who is with them. Sign in, sign up, or connect with a code from family.
+ * - "Family": sign in or sign up to follow and manage one or more loved ones.
  */
 export function Welcome({ onSession }: { onSession: (s: Session) => void }) {
-  const [step, setStep] = useState<Step>("start");
+  const [step, setStep] = useState<Step>({ at: "start" });
 
-  if (step === "caregiver") return <AccountForm role="caregiver" onDone={onSession} onBack={() => setStep("start")} />;
-  if (step === "senior-account") return <AccountForm role="senior" onDone={onSession} onBack={() => setStep("senior")} />;
-  if (step === "senior-code") return <Pair onPaired={onSession} onBack={() => setStep("senior")} />;
+  if (step.at === "account") {
+    return (
+      <AccountForm
+        key={`${step.side}-${step.mode}`}
+        role={roleOf(step.side)}
+        initialMode={step.mode}
+        onDone={onSession}
+        onBack={() => setStep({ at: "side", side: step.side })}
+        onForgot={() => setStep({ at: "forgot", side: step.side })}
+      />
+    );
+  }
+  if (step.at === "forgot") return <ForgotPassword onDone={onSession} onBack={() => setStep({ at: "account", side: step.side, mode: "signin" })} />;
+  if (step.at === "code") return <Pair onPaired={onSession} onBack={() => setStep({ at: "side", side: "loved" })} />;
 
-  if (step === "senior") {
+  if (step.at === "side") {
+    const loved = step.side === "loved";
     return (
       <ScrollView contentContainerStyle={styles.page}>
-        <BackLink onPress={() => setStep("start")} label="Back" />
+        <BackLink onPress={() => setStep({ at: "start" })} label="Back" />
         <Text style={[text.title, { textAlign: "center" }]} accessibilityRole="header">
-          Welcome! 💜
+          {loved ? "Loved one or caregiver" : "Family"}
         </Text>
-        <Text style={[text.body, { textAlign: "center" }]}>How would you like to start?</Text>
-        <BigButton emoji="🔢" label="I have a code" sublabel="From family, to connect this phone" onPress={() => setStep("senior-code")} />
+        <Text style={[text.body, { textAlign: "center" }]}>
+          {loved ? "Welcome! 💜 Already have an account?" : "Follow how your loved one is doing. Already have an account?"}
+        </Text>
+        <BigButton emoji="🔑" label="Sign in" onPress={() => setStep({ at: "account", side: step.side, mode: "signin" })} />
         <BigButton
-          emoji="✍️"
-          label="Set it up myself"
-          sublabel="Sign up or sign in with email"
-          onPress={() => setStep("senior-account")}
+          emoji="✨"
+          label="Create an account"
+          sublabel={loved ? "For the loved one" : "For a family member"}
+          onPress={() => setStep({ at: "account", side: step.side, mode: "signup" })}
           color={colors.good}
           shadow="#123D2C"
         />
+        {loved && (
+          <BigButton emoji="🔢" label="I have a code" sublabel="From family, to connect this phone" onPress={() => setStep({ at: "code" })} color={colors.ink} shadow="#000" />
+        )}
       </ScrollView>
     );
   }
@@ -52,16 +79,16 @@ export function Welcome({ onSession }: { onSession: (s: Session) => void }) {
         Welcome to SilverCare
       </Text>
       <Text style={[text.body, { textAlign: "center" }]}>Who is using this phone?</Text>
-      <BigButton emoji="👵" label="Loved one or caregiver" sublabel="Their phone, updated by them or their carer" onPress={() => setStep("senior")} />
+      <BigButton emoji="👵" label="Loved one or caregiver" sublabel="Talk with Aria, medicines, how I feel" onPress={() => setStep({ at: "side", side: "loved" })} />
       <BigButton
         emoji="👨‍👩‍👧"
         label="Family"
-        sublabel="Follow how they're doing, get alerts"
-        onPress={() => setStep("caregiver")}
+        sublabel="See how they're doing, get alerts"
+        onPress={() => setStep({ at: "side", side: "family" })}
         color={colors.good}
         shadow="#123D2C"
       />
-      <LinkButton label="Just looking? Try the demo" onPress={() => setStep("senior-code")} />
+      <LinkButton label="Just looking? Try the demo" onPress={() => setStep({ at: "code" })} />
     </ScrollView>
   );
 }

@@ -6,9 +6,24 @@ import type { AccountSession } from "../session";
 import { colors } from "../theme";
 import type { Role } from "../types";
 
-/** Sign up or sign in with email and password, as a caregiver or a senior. */
-export function AccountForm({ role, onDone, onBack }: { role: Role; onDone: (s: AccountSession) => void; onBack: () => void }) {
-  const [mode, setMode] = useState<"signup" | "signin">("signup");
+/**
+ * Sign up or sign in with email and password. role "caregiver" is shown as Family;
+ * "senior" is the loved one's account, shared with their day-to-day caregiver.
+ */
+export function AccountForm({
+  role,
+  initialMode = "signin",
+  onDone,
+  onBack,
+  onForgot,
+}: {
+  role: Role;
+  initialMode?: "signup" | "signin";
+  onDone: (s: AccountSession) => void;
+  onBack: () => void;
+  onForgot: () => void;
+}) {
+  const [mode, setMode] = useState<"signup" | "signin">(initialMode);
   const [name, setName] = useState("");
   const [preferredName, setPreferredName] = useState("");
   const [email, setEmail] = useState("");
@@ -88,6 +103,7 @@ export function AccountForm({ role, onDone, onBack }: { role: Role; onDone: (s: 
         />
 
         <ErrorText>{error}</ErrorText>
+        {mode === "signin" && <LinkButton label="Forgot your password?" onPress={onForgot} />}
         {busy ? (
           <ActivityIndicator size="large" color={colors.primary} />
         ) : (

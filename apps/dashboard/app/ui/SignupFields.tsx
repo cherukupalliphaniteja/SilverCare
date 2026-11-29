@@ -3,13 +3,14 @@
 import { useState } from "react";
 import { TimeZoneSelect } from "./TimeZoneSelect";
 
-/** The sign-up form's fields: first, who is signing up. */
-export function SignupFields() {
-  const [role, setRole] = useState<"caregiver" | "senior">("caregiver");
+/** The sign-up form's fields. With a role already picked on the welcome page, the choice is hidden. */
+export function SignupFields({ fixedRole }: { fixedRole?: "caregiver" | "senior" }) {
+  const [role, setRole] = useState<"caregiver" | "senior">(fixedRole ?? "caregiver");
   const lovedOne = role === "senior";
   return (
     <>
-      <fieldset className="roles">
+      {fixedRole ? <input type="hidden" name="role" value={fixedRole} /> : null}
+      <fieldset className="roles" hidden={Boolean(fixedRole)}>
         <legend>Who are you?</legend>
         <label className="role">
           <input type="radio" name="role" value="senior" checked={lovedOne} onChange={() => setRole("senior")} />
