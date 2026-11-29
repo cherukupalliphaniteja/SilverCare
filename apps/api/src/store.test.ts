@@ -64,3 +64,49 @@ describe("scripted Aria", () => {
     expect(store.today("dorothy").timeline[0]?.text).toContain("knee pain");
   });
 });
+
+describe("time zones", () => {
+  it("works out dose status in the senior's own time zone", () => {
+    // 14:30 UTC is 08:30 in Chicago (CST, UTC-6) and 23:30 in Tokyo.
+    const now = new Date("2026-11-28T14:30:00Z");
+    expect(doseStatus({ time: "08:00" }, now, "America/Chicago")).toBe("due");
+    expect(doseStatus({ time: "08:00" }, now, "Asia/Tokyo")).toBe("missed");
+    expect(doseStatus({ time: "20:00" }, now, "America/Chicago")).toBe("upcoming");
+  });
+  it("counts 'taken' by the senior's local day", () => {
+    // Taken 08:10 Chicago time on the 28th. At 23:00 Chicago time it is already the 29th in UTC.
+    const takenAt = "2026-11-28T14:10:00Z";
+    expect(doseStatus({ time: "08:00", takenAt }, new Date("2026-11-29T05:00:00Z"), "America/Chicago")).toBe("taken");
+    expect(doseStatus({ time: "08:00", takenAt }, new Date("2026-11-29T14:30:00Z"), "America/Chicago")).toBe("due");
+  });
+});
+
+describe("missed medicines", () => {
+  it("alerts once per missed dose per day, and not for a dose added after its time", () => {
+    const { store, setNow } = storeAt("2026-11-28T16:00:00");
+    const alerted: string[] = [];
+    store.events.alert = (_s, a) => alerted.push(a.title);
+    store.addMedicine("dorothy", { name: "Vitamin D", dose: "1", instructions: "", time: "09:00" });
+    store.checkMissedDoses();
+    store.checkMissedDoses();
+    // Lisinopril (13:00) is missed; Vitamin D was only added today.
+    expect(alerted).toEqual(["Dorothy hasn't taken Lisinopril"]);
+    expect(store.medications("dorothy").find((m) => m.name === "Vitamin D")?.status).toBe("upcoming");
+    setNow("2026-11-29T16:00:00");
+    store.checkMissedDoses();
+    expect(alerted.filter((t) => t.includes("Vitamin D"))).toHaveLength(1);
+  });
+});
+
+describe("steps", () => {
+  it("works out her usual steps from earlier days", () => {
+    const { store, setNow } = storeAt("2026-11-26T18:00:00");
+    store.updateHealth("dorothy", { steps: 3000 });
+    setNow("2026-11-27T18:00:00");
+    store.updateHealth("dorothy", { steps: 5000 });
+    setNow("2026-11-28T09:00:00");
+    const h = store.updateHealth("dorothy", { steps: 400 });
+    expect(h.usualSteps).toBe(4000);
+    expect(h.steps).toBe(400);
+  });
+});
